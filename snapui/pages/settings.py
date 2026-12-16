@@ -134,6 +134,8 @@ class SettingsPage(Page):
         r3 = setting_row(keys, "Snooze length", "How long Snooze pauses expansion before resuming by itself.")
         self.snooze_var = tk.IntVar(value=int(a.cfg.get("snooze_minutes")))
         Stepper(r3, self.snooze_var, SNOOZE_STEPS, "{} min", command=lambda v: a.cfg.set("snooze_minutes", int(v))).pack()
+        setting_row(keys, "Inside the app", "Ctrl+1\u20136 switch page \u00b7 Ctrl+F search snippets \u00b7 "
+                               "Ctrl+N new snippet \u00b7 Ctrl+Enter save \u00b7 Ctrl+Q quit.")
         r4 = setting_row(keys, "Restore default shortcuts")
         Button(r4, text="Restore defaults", variant="ghost", size="sm", bg=keys.fill, command=self._reset_keys).pack()
 

@@ -1,0 +1,32 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you type, what did you expect, and what happened instead?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Start SnapType\n2. Open Notepad\n3. Type omw and press space"
+  - type: input
+    id: version
+    attributes:
+      label: SnapType version
+      description: Shown on the About page (use "Copy version info").
+    validations: { required: true }
+  - type: dropdown
+    id: admin
+    attributes:
+      label: Is the app you're typing into running as Administrator?
+      options: ["No", "Yes", "Not sure"]
+  - type: textarea
+    id: log
+    attributes:
+      label: Log (optional)
+      description: "About → Log file. The log never contains typed text, but check it before pasting."
+      render: text

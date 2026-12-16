@@ -26,14 +26,55 @@ def run(cmd: list[str]) -> None:
         sys.exit(f"Command failed with exit code {result.returncode}")
 
 
+def make_wizard_images(icons, theme) -> None:
+    """Branded installer artwork (Inno Setup wants BMPs): a side panel and a small corner logo,
+    each at 1x and 2x so it stays sharp on high-DPI displays."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    def font(px: int):
+        for name in ("segoeuib.ttf", "segoeui.ttf", "arialbd.ttf"):
+            try:
+                return ImageFont.truetype(name, px)
+            except OSError:
+                continue
+        return ImageFont.load_default()
+
+    def rgb(h: str):
+        h = h.lstrip("#")
+        return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+    for k, suffix in ((1, ""), (2, "@2x")):
+        w, h = 164 * k, 314 * k
+        img = Image.new("RGB", (w, h), rgb(theme.VOID))
+        d = ImageDraw.Draw(img)
+        for y in range(h):                                    # soft glow rising from the bottom
+            t = (y / h) ** 2
+            d.line([(0, y), (w, y)], fill=tuple(int(a + (b - a) * t * 0.35) for a, b in
+                                                 zip(rgb(theme.VOID), rgb(theme.CYAN_DEEP), strict=True)))
+        logo = icons.make_logo(96 * k).convert("RGBA")
+        img.paste(logo, ((w - logo.width) // 2, 56 * k), logo)
+        for text, px, y, col in (("SnapType", 22, 172, theme.TEXT), ("Type less.", 13, 206, theme.CYAN),
+                                 ("Say more.", 13, 226, theme.AMETHYST)):
+            f = font(px * k)
+            d.text(((w - d.textlength(text, font=f)) / 2, y * k), text, font=f, fill=rgb(col))
+        img.save(ASSETS / f"wizard{suffix}.bmp")
+
+        small = Image.new("RGB", (55 * k, 55 * k), rgb(theme.VOID))
+        logo = icons.make_logo(44 * k).convert("RGBA")
+        small.paste(logo, (int(5.5 * k), int(5.5 * k)), logo)
+        small.save(ASSETS / f"wizard_small{suffix}.bmp")
+
+
 def make_assets(version: str) -> tuple[Path, Path]:
     """Generate the .ico (from the app's own logo) and the Windows version resource."""
     ASSETS.mkdir(exist_ok=True)
     sys.path.insert(0, str(HERE))
-    from snapui import icons  # noqa: E402
+    from snapui import icons, theme  # noqa: E402
 
     ico = ASSETS / "snaptype.ico"
     icons.make_logo(256).save(ico, sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
+
+    make_wizard_images(icons, theme)
 
     nums = (version.split(".") + ["0", "0", "0"])[:4]
     tup = ", ".join(nums)
