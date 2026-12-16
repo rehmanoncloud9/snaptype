@@ -9,7 +9,7 @@ from snapcore import winutil
 
 from . import theme as T
 from .theme import dp
-from .widgets import Button, icon_label, icon_photo, label
+from .widgets import Button, icon_label, label
 
 
 class Modal(tk.Toplevel):
@@ -120,59 +120,126 @@ def alert(parent, title: str, message: str, kind: str = "info", ok: str = "OK", 
 
 
 WELCOME_STEPS = (
-    ("bolt_fill", "Type less. Say more.",
-     "SnapType turns short abbreviations into full phrases, in any app. Type omw and a space, and it "
-     "becomes \u201con my way\u201d.\n\nChanged your mind? Press Backspace right after an expansion to get "
-     "your abbreviation back."),
-    ("keyboard", "Make it yours",
-     "Add your own snippets, with variables like {{date}} and {{clipboard}}. Use App Rules to limit "
-     "SnapType to the apps you choose, and check Stats to see the time you save."),
-    ("lock", "What SnapType can see",
-     "Everything stays on this device: there is no account, no cloud and no network code.\n\n"
-     "SnapType reads the title of the window you are typing in, only to apply App Rules and to skip "
-     "password and sign-in windows. It keeps just the last few letters of the current word in memory "
-     "and never records or stores what you type."),
+    ("bolt_fill", "Type less. Say more."),
+    ("keyboard", "Make it yours"),
+    ("lock", "Private by design"),
+)
+FEATURES = (
+    ("bolt", "Snippets", "Add your own phrases. Use {{date}} or {{clipboard}} inside them."),
+    ("shield", "App Rules", "Choose the apps where SnapType works, or the ones it skips."),
+    ("chart", "Stats", "See how much typing time you save."),
+)
+PROMISES = (
+    "Everything stays on this PC. No account, no cloud.",
+    "Your typing is never recorded. Only the current word is held in memory.",
+    "Password and sign-in windows are skipped.",
 )
 
 
+class TypingDemo(tk.Frame):
+    """Shows what SnapType does: ``omw`` + Space turns into the full phrase, then loops."""
+
+    FRAMES = ("o", "om", "omw", "omw\u2423", None)
+    PHRASE = "on my way"
+
+    def __init__(self, parent, bg):
+        super().__init__(parent, bg=T.INPUT, highlightthickness=1, highlightbackground=T.BORDER)
+        self._job = None
+        self._i = 0
+        inner = tk.Frame(self, bg=T.INPUT)
+        inner.pack(fill="x", padx=dp(16), pady=dp(16))
+        self.typed = label(inner, "", "title", T.CYAN, T.INPUT)
+        self.typed.pack(side="left")
+        self.arrow = icon_label(inner, "chevron_right", 16, T.TEXT_FAINT, T.INPUT)
+        self.result = label(inner, "", "title", T.TEXT, T.INPUT)
+        self.bind("<Destroy>", self._cancel, add="+")
+        self._tick()
+
+    def _cancel(self, _e=None):
+        if self._job:
+            try:
+                self.after_cancel(self._job)
+            except tk.TclError:
+                pass
+            self._job = None
+
+    def _tick(self):
+        if not self.winfo_exists():
+            return
+        frame = self.FRAMES[self._i % len(self.FRAMES)]
+        if frame is None:                                  # the expansion
+            self.typed.configure(text="")
+            self.arrow.pack_forget()
+            self.result.configure(text=self.PHRASE)
+            self.result.pack(side="left")
+            delay = 1800
+        else:
+            self.result.pack_forget()
+            self.arrow.pack_forget()
+            self.typed.configure(text=frame)
+            if frame.endswith("\u2423"):
+                self.arrow.pack(side="left", padx=dp(8))
+            delay = 380
+        self._i += 1
+        self._job = self.after(delay, self._tick)
+
+
 def welcome(parent) -> bool:
-    """First-run walkthrough that ends in the privacy acknowledgement.
+    """First-run walkthrough (3 short steps) ending in the privacy acknowledgement.
     Returns True to continue, False if the person chose to quit."""
     dlg = Modal(parent, "Welcome to SnapType", 520)
     dlg.on_close = lambda: dlg.finish("quit")
     state = {"i": 0}
-    hero = tk.Frame(dlg.body, bg=T.SURFACE)
-    hero.pack(fill="x")
-    ic = tk.Label(hero, bg=T.SURFACE, bd=0)
-    ic.pack(anchor="w")
+    count = label(dlg.body, "", "small_b", T.TEXT_FAINT, T.SURFACE)
+    count.pack(anchor="w")
     title = label(dlg.body, "", "title", T.TEXT, T.SURFACE)
-    title.pack(anchor="w", pady=(dp(14), dp(8)))
-    text = label(dlg.body, "", "body", T.TEXT_DIM, T.SURFACE, wraplength=dp(460), justify="left")
-    text.pack(anchor="w")
+    title.pack(anchor="w", pady=(dp(6), dp(14)))
+    stage = tk.Frame(dlg.body, bg=T.SURFACE, height=dp(168))
+    stage.pack(fill="x")
+    stage.pack_propagate(False)
     dots = tk.Canvas(dlg.body, width=dp(60), height=dp(10), bg=T.SURFACE, bd=0, highlightthickness=0)
-    dots.pack(anchor="w", pady=(dp(22), 0))
+    dots.pack(anchor="w", pady=(dp(18), 0))
     row = tk.Frame(dlg.body, bg=T.SURFACE)
     row.pack(fill="x", pady=(dp(14), 0))
     nxt = Button(row, text="Next", variant="primary", bg=T.SURFACE)
     back = Button(row, text="Back", variant="secondary", bg=T.SURFACE)
     quit_b = Button(row, text="Quit SnapType", variant="ghost", bg=T.SURFACE, command=lambda: dlg.finish("quit"))
 
+    def lines(items, icon_of=None):
+        for it in items:
+            line = tk.Frame(stage, bg=T.SURFACE)
+            line.pack(fill="x", pady=dp(7))
+            icon_label(line, it[0] if icon_of is None else icon_of, 20, T.CYAN, T.SURFACE).pack(
+                side="left", anchor="n", padx=(0, dp(14)))
+            col = tk.Frame(line, bg=T.SURFACE)
+            col.pack(side="left", fill="x", expand=True)
+            if len(it) == 3:
+                label(col, it[1], "body_b", T.TEXT, T.SURFACE).pack(anchor="w")
+            label(col, it[-1], "body", T.TEXT_DIM, T.SURFACE, wraplength=dp(420), justify="left").pack(anchor="w")
+
     def render():
         i = state["i"]
-        icon, head, body = WELCOME_STEPS[i]
         last = i == len(WELCOME_STEPS) - 1
-        ph = icon_photo(icon, dp(32), T.CYAN)
-        ic.configure(image=ph)
-        ic.image = ph
-        title.configure(text=head)
-        text.configure(text=body)
+        for w in stage.winfo_children():
+            w.destroy()
+        count.configure(text=f"STEP {i + 1} OF {len(WELCOME_STEPS)}")
+        title.configure(text=WELCOME_STEPS[i][1])
+        if i == 0:
+            TypingDemo(stage, T.SURFACE).pack(fill="x")
+            label(stage, "Works in any app. Changed your mind? Press Backspace right after an expansion "
+                         "to get your abbreviation back.", "body", T.TEXT_DIM, T.SURFACE,
+                  wraplength=dp(460), justify="left").pack(anchor="w", pady=(dp(16), 0))
+        elif i == 1:
+            lines(FEATURES)
+        else:
+            lines([(("check",) + (p,)) for p in PROMISES])
         dots.delete("all")
         for k in range(len(WELCOME_STEPS)):
             x = dp(5) + k * dp(18)
             dots.create_oval(x - dp(4), dp(1), x + dp(4), dp(9), fill=T.CYAN if k == i else T.BORDER_STRONG, outline="")
         for b in (nxt, back, quit_b):
             b.pack_forget()
-        nxt.update_button(text="I understand, start SnapType" if last else "Next",
+        nxt.update_button(text="Start SnapType" if last else "Next",
                           command=(lambda: dlg.finish("ok")) if last else advance)
         nxt.pack(side="right")
         if i:

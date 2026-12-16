@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.5.1 (welcome, About and release polish)
+- **Welcome** is three short steps with a live "omw → on my way" demo, a step counter and three one-line privacy points.
+- **About** is shorter: identity, privacy, and a new Help row (GitHub, report a problem, release notes, data folder, log). In-app shortcuts moved to Settings.
+- Fixed the Dashboard "Try it here" hint being cut off.
+- **Installer** gets branded wizard artwork, a licence page, plain-language welcome and finish text.
+- Release workflow now lints and refuses a tag that doesn't match the app version; a test keeps `pyproject.toml`, the installer and the changelog in step with `VERSION`.
+- Installer closes a running SnapType before upgrading.
+- README: corrected the administrator note.
+
 ## v1.5.0 (visual redesign and UX hardening)
 
 ### Redesign

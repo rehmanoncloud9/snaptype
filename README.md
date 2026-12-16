@@ -1,8 +1,23 @@
+<div align="center">
+
+<img src="docs/screenshots/dashboard.png" alt="SnapType dashboard" width="760">
+
 # SnapType
 
-Instant text expander for Windows. Type a short abbreviation, get the full phrase — everywhere on your system.
+**Type less. Say more.** Instant text expander for Windows: type `omw`, get *on my way*, in any app.
 
 Fully local. No cloud, no account, no subscription.
+
+[![Latest release](https://img.shields.io/github/v/release/rehmanoncloud9/snaptype?color=00f1fd&label=release)](https://github.com/rehmanoncloud9/snaptype/releases/latest)
+[![CI](https://github.com/rehmanoncloud9/snaptype/actions/workflows/ci.yml/badge.svg)](https://github.com/rehmanoncloud9/snaptype/actions/workflows/ci.yml)
+[![Downloads](https://img.shields.io/github/downloads/rehmanoncloud9/snaptype/total?color=deb7ff)](https://github.com/rehmanoncloud9/snaptype/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4)
+
+[**Download**](https://github.com/rehmanoncloud9/snaptype/releases/latest/download/SnapType.exe) ·
+[Features](#features) · [Screenshots](#screenshots) · [Privacy](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+
+</div>
 
 ---
 
@@ -38,6 +53,23 @@ SnapType checks which application is currently focused so that App Rules can wor
 
 ---
 
+## Screenshots
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/snippets.png" alt="Snippets"></td>
+    <td><img src="docs/screenshots/stats.png" alt="Stats"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/rules.png" alt="App Rules"></td>
+    <td><img src="docs/screenshots/settings.png" alt="Settings"></td>
+  </tr>
+</table>
+
+<sub>Dashboard and Stats screenshots use sample numbers.</sub>
+
+---
+
 ## Installation
 
 **Easiest:** [download SnapType.exe](https://github.com/rehmanoncloud9/snaptype/releases/latest/download/SnapType.exe) and run it. See the [latest release](https://github.com/rehmanoncloud9/snaptype/releases/latest) for release notes and the SHA-256 checksum.
@@ -49,7 +81,7 @@ pip install -r requirements.txt
 python snaptype.py
 ```
 
-> **Windows note:** The `keyboard` library requires administrator privileges for global key hooks. Right-click and run as Administrator if expansions are not firing.
+> **Windows note:** SnapType runs without administrator rights. Windows only blocks it from typing into apps that are themselves running as Administrator; to expand there, run SnapType as Administrator too.
 
 ---
 
@@ -127,6 +159,12 @@ installer/        — Inno Setup script
 - **Nothing expands:** use the **Try it here** box on the Dashboard first. If it works there but not in another app, that app is probably running as Administrator, so run SnapType as Administrator too. Check the tray icon and status pill say *Active*; check App Rules mode; check the window isn't a sign-in/password window (Settings → Expansion).
 - **Logs:** `%APPDATA%\SnapType\snaptype.log`.
 - **Antivirus warning:** keyboard-hooking apps are often flagged; verify the SHA-256 or build from source.
+
+---
+
+## Contributing
+
+Issues and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md); good first issues are labelled. If SnapType saves you typing, a star helps others find it.
 
 ---
 

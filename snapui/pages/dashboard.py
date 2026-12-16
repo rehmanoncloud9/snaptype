@@ -43,9 +43,10 @@ class DashboardPage(Page):
         self.try_card = Card(bottom, "Try it here", "keyboard")
         self.try_card.grid(row=0, column=1, sticky="nsew", padx=(dp(8), 0))
         c = self.try_card.content
-        self.try_hint = label(c, "", "body", T.TEXT_DIM, self.try_card.fill, wraplength=dp(280), justify="left")
+        self.try_hint = label(c, "", "body", T.TEXT_DIM, self.try_card.fill, wraplength=dp(330), justify="left")
         self.try_hint.pack(anchor="w", pady=(0, dp(10)))
-        self.try_box = TextArea(c, placeholder="Type here\u2026", height=6)
+        c.bind("<Configure>", lambda e: self.try_hint.configure(wraplength=max(e.width - dp(4), dp(120))), add="+")
+        self.try_box = TextArea(c, placeholder="Type here\u2026", height=4)
         self.try_box.pack(fill="x")
         self.try_status = label(c, "", "small", T.TEXT_FAINT, self.try_card.fill)
         self.try_status.pack(anchor="w", pady=(dp(10), 0))
