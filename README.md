@@ -13,8 +13,10 @@ Fully local. No cloud, no account, no subscription.
 [![Downloads](https://img.shields.io/github/downloads/rehmanoncloud9/snaptype/total?color=deb7ff)](https://github.com/rehmanoncloud9/snaptype/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4)
+[![Website](https://img.shields.io/badge/website-get--snaptype.vercel.app-00f1fd)](https://get-snaptype.vercel.app)
 
 [**Download**](https://github.com/rehmanoncloud9/snaptype/releases/latest/download/SnapType.exe) ·
+[Website](https://get-snaptype.vercel.app) ·
 [Features](#features) · [Screenshots](#screenshots) · [Privacy](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
 </div>
@@ -167,6 +169,15 @@ installer/        — Inno Setup script
 ## Contributing
 
 Issues and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md); good first issues are labelled. If SnapType saves you typing, a star helps others find it.
+
+---
+
+## Website
+
+Screenshots, an FAQ and the privacy details are at
+[get-snaptype.vercel.app](https://get-snaptype.vercel.app).
+You can also read more [about the project](https://get-snaptype.vercel.app/about.html)
+and [my other projects](https://get-snaptype.vercel.app/projects.html).
 
 ---
 
