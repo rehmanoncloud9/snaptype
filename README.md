@@ -25,6 +25,8 @@ Fully local. No cloud, no account, no subscription.
 
 You type normally. SnapType watches in the background and expands short abbreviations into full phrases the instant you hit space, enter, or punctuation. Type `omw` and it becomes `on my way`. Type `ily` and it becomes `i love you`. Works in any app — Discord, WhatsApp, Notepad, your browser, anywhere you can type.
 
+<div align="center"><img src="docs/demo.gif" alt="Typing omw and a space becomes on my way" width="420"></div>
+
 ---
 
 ## Features
