@@ -18,7 +18,8 @@ jobs:
           Repair-WinGetPackageManager -Force -Latest
           & winget --version
           if ($LASTEXITCODE -ne 0) { throw 'The updated WinGet client did not start' }
-      - name: Validate, install, launch and uninstall
+      - name: Validate manifests and install SnapType
+        timeout-minutes: 2
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -73,22 +74,37 @@ jobs:
           Invoke-WinGet --version
           Invoke-WinGet validate --manifest $manifest
           Invoke-WinGet settings --enable LocalManifestFiles
-          Invoke-WinGet install --manifest $manifest --scope user --disable-interactivity
-          $process = $null
+          Invoke-WinGet install --manifest $manifest --scope user --silent --accept-source-agreements --disable-interactivity
+          Write-Host 'WinGet install command returned successfully.'
+      - name: Check installed binary and launch SnapType
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Write-Host 'Checking the installed portable executable.'
+          $root = Join-Path $env:LOCALAPPDATA 'Microsoft/WinGet/Packages'
+          $exe = Get-ChildItem -LiteralPath $root -Directory -Filter 'RehmanOnCloud9.SnapType*' |
+              ForEach-Object { Join-Path $_.FullName 'SnapType.exe' } |
+              Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+          if (-not $exe) { throw 'The portable SnapType executable was not installed.' }
+          if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne '2021C82507B56C9E898BB67E7AD484D809C845377FDD5201759C411329890B86') { throw 'Installed file hash mismatch.' }
+          Write-Host 'Installed binary hash verified. Starting SnapType.'
+          $app = Start-Process -FilePath $exe -WindowStyle Hidden -RedirectStandardOutput (Join-Path $env:RUNNER_TEMP 'snaptype-stdout.txt') -RedirectStandardError (Join-Path $env:RUNNER_TEMP 'snaptype-stderr.txt') -PassThru
           try {
-            $exe = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Microsoft/WinGet/Packages') -Directory |
-              Where-Object Name -Like 'RehmanOnCloud9.SnapType*' |
-              Get-ChildItem -Filter 'SnapType.exe' -File -Recurse |
-              Select-Object -First 1
-            if (-not $exe) { throw 'WinGet did not install SnapType.exe' }
-            if ((Get-FileHash $exe.FullName -Algorithm SHA256).Hash -ne '2021C82507B56C9E898BB67E7AD484D809C845377FDD5201759C411329890B86') { throw 'Installed file hash did not match' }
-            $process = Start-Process -FilePath $exe.FullName -PassThru
-            Start-Sleep -Seconds 8
-            $process.Refresh()
-            if ($process.HasExited) { throw "SnapType exited during startup: $($process.ExitCode)" }
+            if ($app.WaitForExit(8000)) { throw "SnapType exited during startup: $($app.ExitCode)" }
             Write-Host 'SnapType launched and stayed running.'
           } finally {
-            if ($process -and -not $process.HasExited) { Stop-Process -Id $process.Id }
-            Invoke-WinGet uninstall --id RehmanOnCloud9.SnapType --exact --disable-interactivity
+            if (-not $app.HasExited) { & taskkill.exe /PID $app.Id /T /F }
           }
-          if (Test-Path -LiteralPath $exe.FullName) { throw 'SnapType.exe still exists after uninstall' }
+      - name: Uninstall SnapType and check cleanup
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & winget uninstall --id RehmanOnCloud9.SnapType --exact --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw "WinGet uninstall failed: $LASTEXITCODE" }
+          $root = Join-Path $env:LOCALAPPDATA 'Microsoft/WinGet/Packages'
+          if ((Test-Path -LiteralPath $root) -and (Get-ChildItem -LiteralPath $root -Directory -Filter 'RehmanOnCloud9.SnapType*')) { throw 'Package directory still exists after uninstall.' }
+          Write-Host 'WinGet uninstalled SnapType and removed its package directory.'
