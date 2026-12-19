@@ -106,7 +106,16 @@ jobs:
           # Do not query the unused Microsoft Store source in this disposable runner.
           & winget source remove --name msstore --disable-interactivity
           if ($LASTEXITCODE -ne 0) { throw "Could not remove the unused Store source: $LASTEXITCODE" }
-          & winget uninstall --id RehmanOnCloud9.SnapType --exact --disable-interactivity
+          # Local manifests are not yet keyed to a public catalog entry. Use the exact WinGet ARP key.
+          $roots = @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall')
+          $entries = @(foreach ($key in $roots) {
+            Get-ChildItem -LiteralPath $key -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like 'RehmanOnCloud9.SnapType*' }
+          })
+          if ($entries.Count -ne 1) { throw "Expected one SnapType portable registry entry, found $($entries.Count)." }
+          $productCode = $entries[0].PSChildName
+          Write-Host "WinGet registered SnapType as $productCode"
+          & winget uninstall --product-code $productCode --exact --disable-interactivity
+          if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $entries[0].PSPath)) { throw 'WinGet uninstall left its registration behind.' }
           if ($LASTEXITCODE -ne 0) { throw "WinGet uninstall failed: $LASTEXITCODE" }
           $root = Join-Path $env:LOCALAPPDATA 'Microsoft/WinGet/Packages'
           if ((Test-Path -LiteralPath $root) -and (Get-ChildItem -LiteralPath $root -Directory -Filter 'RehmanOnCloud9.SnapType*')) { throw 'Package directory still exists after uninstall.' }
