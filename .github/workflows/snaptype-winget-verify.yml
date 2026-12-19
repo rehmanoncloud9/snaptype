@@ -7,8 +7,17 @@ permissions:
 jobs:
   verify:
     runs-on: windows-2025
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
+      - name: Install the current stable Microsoft WinGet client
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Install-Module -Name Microsoft.WinGet.Client -Scope CurrentUser -Force -Repository PSGallery
+          Import-Module Microsoft.WinGet.Client
+          Repair-WinGetPackageManager -Force -Latest
+          & winget --version
+          if ($LASTEXITCODE -ne 0) { throw 'The updated WinGet client did not start' }
       - name: Validate, install, launch and uninstall
         shell: pwsh
         run: |
