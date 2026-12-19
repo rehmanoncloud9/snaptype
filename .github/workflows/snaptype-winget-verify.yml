@@ -103,6 +103,9 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          # Do not query the unused Microsoft Store source in this disposable runner.
+          & winget source remove --name msstore --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw "Could not remove the unused Store source: $LASTEXITCODE" }
           & winget uninstall --id RehmanOnCloud9.SnapType --exact --disable-interactivity
           if ($LASTEXITCODE -ne 0) { throw "WinGet uninstall failed: $LASTEXITCODE" }
           $root = Join-Path $env:LOCALAPPDATA 'Microsoft/WinGet/Packages'
