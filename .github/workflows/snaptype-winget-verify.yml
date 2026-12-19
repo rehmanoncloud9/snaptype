@@ -1,0 +1,85 @@
+name: SnapType WinGet verification
+on:
+  push:
+    branches: [dot/snaptype-winget-1-5-1]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - name: Validate, install, launch and uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Invoke-WinGet {
+            & winget @args
+            if ($LASTEXITCODE -ne 0) { throw "winget failed ($LASTEXITCODE): $args" }
+          }
+          $manifest = Join-Path $env:RUNNER_TEMP 'snaptype-manifest'
+          New-Item -ItemType Directory -Path $manifest | Out-Null
+          @'
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.28.0.schema.json
+          PackageIdentifier: RehmanOnCloud9.SnapType
+          PackageVersion: 1.5.1
+          DefaultLocale: en-US
+          ManifestType: version
+          ManifestVersion: 1.28.0
+          '@ | Set-Content -LiteralPath (Join-Path $manifest 'RehmanOnCloud9.SnapType.yaml') -Encoding utf8
+          @'
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
+          PackageIdentifier: RehmanOnCloud9.SnapType
+          PackageVersion: 1.5.1
+          InstallerType: portable
+          Commands:
+          - snaptype
+          Installers:
+          - Architecture: x64
+            InstallerUrl: https://github.com/rehmanoncloud9/snaptype/releases/download/v1.5.1/SnapType.exe
+            InstallerSha256: 2021C82507B56C9E898BB67E7AD484D809C845377FDD5201759C411329890B86
+          ManifestType: installer
+          ManifestVersion: 1.28.0
+          '@ | Set-Content -LiteralPath (Join-Path $manifest 'RehmanOnCloud9.SnapType.installer.yaml') -Encoding utf8
+          @'
+          # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+          PackageIdentifier: RehmanOnCloud9.SnapType
+          PackageVersion: 1.5.1
+          PackageLocale: en-US
+          Publisher: Abdul Rehman
+          PublisherUrl: https://github.com/rehmanoncloud9
+          PublisherSupportUrl: https://github.com/rehmanoncloud9/snaptype/issues
+          PackageName: SnapType
+          PackageUrl: https://github.com/rehmanoncloud9/snaptype
+          License: MIT
+          ShortDescription: An offline text expander for Windows with user-defined shortcuts.
+          ReleaseNotesUrl: https://github.com/rehmanoncloud9/snaptype/releases/tag/v1.5.1
+          Tags:
+          - automation
+          - productivity
+          - text-expander
+          ManifestType: defaultLocale
+          ManifestVersion: 1.28.0
+          '@ | Set-Content -LiteralPath (Join-Path $manifest 'RehmanOnCloud9.SnapType.locale.en-US.yaml') -Encoding utf8
+          Invoke-WinGet --version
+          Invoke-WinGet validate --manifest $manifest
+          Invoke-WinGet settings --enable LocalManifestFiles
+          Invoke-WinGet install --manifest $manifest --scope user --disable-interactivity
+          $process = $null
+          try {
+            $exe = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Microsoft/WinGet/Packages') -Directory |
+              Where-Object Name -Like 'RehmanOnCloud9.SnapType*' |
+              Get-ChildItem -Filter 'SnapType.exe' -File -Recurse |
+              Select-Object -First 1
+            if (-not $exe) { throw 'WinGet did not install SnapType.exe' }
+            if ((Get-FileHash $exe.FullName -Algorithm SHA256).Hash -ne '2021C82507B56C9E898BB67E7AD484D809C845377FDD5201759C411329890B86') { throw 'Installed file hash did not match' }
+            $process = Start-Process -FilePath $exe.FullName -PassThru
+            Start-Sleep -Seconds 8
+            $process.Refresh()
+            if ($process.HasExited) { throw "SnapType exited during startup: $($process.ExitCode)" }
+            Write-Host 'SnapType launched and stayed running.'
+          } finally {
+            if ($process -and -not $process.HasExited) { Stop-Process -Id $process.Id }
+            Invoke-WinGet uninstall --id RehmanOnCloud9.SnapType --exact --disable-interactivity
+          }
+          if (Test-Path -LiteralPath $exe.FullName) { throw 'SnapType.exe still exists after uninstall' }
